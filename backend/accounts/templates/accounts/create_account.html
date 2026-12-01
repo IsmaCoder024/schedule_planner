@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- <title>
+        {% if account %}Edit{% else %}Add{% endif %}
+    </title> -->
+
+    <script>
+      document
+        .getElementById("account-form")
+        .addEventListener("submit", async (event) => {
+          event.preventDefault();
+
+          const form = event.currentTarget;
+          const data = new FormData(form);
+
+          const query = `
+        mutation CreateAccount($phone: String!, $dateOfBirth: Date, $theme: String) {
+            createAccount(
+                phone: $phone,
+                dateOfBirth: $dateOfBirth,
+                theme: $theme
+            ) {
+                account {
+                    phone
+                    dateOfBirth
+                    theme
+                }
+            }
+        }
+    `;
+
+          const response = await fetch("/graphql", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: {
+              "Content-Type": "application/json",
+              "X-CSRFToken": data.get("csrfmiddlewaretoken"),
+            },
+            body: JSON.stringify({
+              query,
+              variables: {
+                phone: data.get("phone"),
+                dateOfBirth: data.get("date_of_birth") || null,
+                theme: data.get("theme"),
+              },
+            }),
+          });
+
+          const result = await response.json();
+
+          if (result.errors) {
+            alert(result.errors.map((error) => error.message).join("\n"));
+            return;
+          }
+
+          alert("Account created successfully!");
+          form.reset();
+        });
+    </script>
+  </head>
+  <body>
+    <!-- <h1>
+        {% if account %}
+            Edit
+        {% else %}
+            Add new
+        {% endif %}
+    </h1> -->
+
+    <form method="POST">
+      {% csrf_token %}
+
+      <label for="phone">Phone:</label>
+      <input
+        type="text"
+        id="phone"
+        name="phone"
+        value="{{ account.name|default:'' }}"
+        required
+      />
+
+      <br /><br />
+
+      <label for="date_of_birth">Date of birth:</label>
+      <input
+        type="date"
+        id="date_of_birth"
+        name="date_of_birth"
+        value="{{ account.date_of_birth|default:'' }}"
+        required
+      />
+
+      <label for="theme">Theme:</label>
+      <input
+        type="text"
+        id="theme"
+        name="theme"
+        value="{{ account.theme|default:'' }}"
+        required
+      />
+
+      <br /><br />
+
+      <button type="submit">
+        <!-- {% if student %}Update Student{% else %} -->
+        Save Student
+        <!-- {% endif %} -->
+      </button>
+    </form>
+
+    <br />
+
+    <a href="{% url 'accounts' %}">Back</a>
+  </body>
+</html>
